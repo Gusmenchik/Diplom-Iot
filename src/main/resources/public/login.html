@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Login - IoT Security</title>
+  <style>
+    body {
+        margin: 0;
+        padding: 0;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #0c2461, #1e3799);
+        height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .login-container {
+        background: rgba(255,255,255,0.1);
+        padding: 40px;
+        border-radius: 15px;
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255,255,255,0.2);
+        width: 350px;
+        text-align: center;
+        box-shadow: 0 15px 35px rgba(0,0,0,0.3);
+    }
+
+    h2 {
+        color: white;
+        margin-bottom: 30px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 15px;
+        font-size: 1.8rem;
+    }
+
+    h2 i {
+        color: #4cd137;
+    }
+
+    input {
+        width: 100%;
+        padding: 12px;
+        margin: 10px 0;
+        border: none;
+        border-radius: 5px;
+        background: rgba(255,255,255,0.1);
+        color: white;
+        font-size: 1rem;
+    }
+
+    input::placeholder {
+        color: rgba(255,255,255,0.7);
+    }
+
+    button {
+        width: 100%;
+        padding: 12px;
+        background: #4cd137;
+        border: none;
+        color: white;
+        border-radius: 5px;
+        cursor: pointer;
+        margin-top: 20px;
+        font-size: 1rem;
+        font-weight: bold;
+        transition: background 0.3s;
+    }
+
+    button:hover {
+        background: #44b12f;
+    }
+
+    .error {
+        color: #e74c3c;
+        margin-top: 15px;
+        min-height: 20px;
+        font-size: 0.9rem;
+    }
+
+    .footer {
+        margin-top: 30px;
+        color: rgba(255,255,255,0.5);
+        font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+<div class="login-container">
+  <h2><i class="fas fa-shield-alt"></i> IoT Security</h2>
+
+  <input type="text" id="username" placeholder="Username">
+  <input type="password" id="password" placeholder="Password">
+
+  <button onclick="login()">Login</button>
+
+  <div class="error" id="error-message"></div>
+
+  <div class="footer">
+    <p>Secure Authentication System</p>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/js/all.min.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+      // Автофокус на поле username
+      document.getElementById('username').focus();
+
+      // Вход по нажатию Enter
+      document.getElementById('password').addEventListener('keypress', function(e) {
+          if (e.key === 'Enter') {
+              login();
+          }
+      });
+  });
+
+  function login() {
+      const username = document.getElementById('username').value;
+      const password = document.getElementById('password').value;
+      const errorElement = document.getElementById('error-message');
+
+      // Валидация
+      if (!username || !password) {
+          errorElement.textContent = 'Please enter username and password';
+          return;
+      }
+
+      errorElement.textContent = '';
+
+      // Отправка запроса
+      fetch('/api/v1/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+      })
+      .then(response => {
+          if (!response.ok) {
+              throw new Error('Login failed');
+          }
+          return response.json();
+      })
+      .then(data => {
+          if (data.accessToken) {
+              // Сохраняем токен
+              localStorage.setItem('jwtToken', data.accessToken);
+
+              // Редирект на админ панель
+              window.location.href = '/admin-panel.html';
+          } else {
+              errorElement.textContent = 'Invalid response from server';
+          }
+      })
+      .catch(error => {
+          errorElement.textContent = 'Login failed. Please check your credentials.';
+          console.error('Login error:', error);
+      });
+  }
+</script>
+</body>
+</html>
