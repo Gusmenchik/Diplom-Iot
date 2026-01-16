@@ -84,7 +84,7 @@ public class DeviceController {
         auditService.log("DEVICE_REGISTERED",
                 String.format("Device %s registered by %s (owner: %d)",
                         request.getSerialNumber(), username, device.getOwnerId()),
-                "DEVICE", device.getId(), true);
+                "DEVICE", device.getId(), true, username);
 
         Map<String, String> response = new HashMap<>();
         response.put("message", "Device registered successfully");

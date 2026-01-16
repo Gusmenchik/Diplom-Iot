@@ -71,19 +71,19 @@ public class MqttMessageListener {
         System.out.println(">>> ENTERED processDeviceData <<<");
 
         try {
-            // Попробуем несколько вариантов парсинга
+            // Пробуем несколько вариантов парсинга
             System.out.println(">>> Raw payload: " + payload);
 
-            // Вариант 1: Стандартный JSON парсинг
+            // Стандартный JSON парсинг
             Map<String, Object> data;
             try {
                 data = objectMapper.readValue(payload, Map.class);
                 System.out.println(">>> Parsed successfully with standard JSON");
             } catch (Exception e1) {
-                // Вариант 2: Попробуем добавить кавычки если их нет
+                //Пробуем добавить кавычки если их нет
                 System.out.println(">>> Standard parsing failed, trying to fix JSON...");
 
-                // Простая попытка исправить JSON
+                //Попытка исправить JSON
                 String fixedJson = payload
                         .replaceAll("(\\w+):", "\"$1\":")  // key: -> "key":
                         .replaceAll(":([a-zA-Z_][\\w]*)", ":\"$1\""); // :value -> :"value"
@@ -132,7 +132,7 @@ public class MqttMessageListener {
 
             auditService.log("STATUS_UPDATE",
                     "Device " + deviceId + " status: " + deviceStatus,
-                    "DEVICE", null, true);
+                    "DEVICE", null, true, "MQTT_SYSTEM");
 
         } catch (Exception e) {
             // Игнорируем ошибки парсинга статуса

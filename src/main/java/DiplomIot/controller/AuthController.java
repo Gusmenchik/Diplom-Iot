@@ -9,10 +9,13 @@ import DiplomIot.security.BruteforceDetectionService;
 import DiplomIot.security.JWTService;
 import DiplomIot.security.RefreshTokenService;
 import DiplomIot.service.AuditService;
+import aj.org.objectweb.asm.ConstantDynamic;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
@@ -57,14 +60,14 @@ public class AuthController {
         // Аудит
         auditService.log("USER_REGISTER",
                 "User registered with roles: " + user.getRoles(),
-                "USER", user.getId(), true);
+                "USER", user.getId(), true, request.getUsername());
 
         return ResponseEntity.ok("User registered successfully");
     }
 
     @PostMapping("/assign-role")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> assignRole(@RequestBody Map<String, String> request) {
+    public ResponseEntity<?> assignRole(@RequestBody Map<String, String> request, Authentication authentication) {
         String username = request.get("username");
         String role = request.get("role");
 
@@ -80,7 +83,7 @@ public class AuthController {
 
         auditService.log("ROLE_ASSIGNED",
                 "Role " + role + " assigned to user " + username,
-                "USER", user.getId(), true);
+                "USER", user.getId(), true, authentication.getName());
 
         return ResponseEntity.ok("Role assigned successfully");
     }

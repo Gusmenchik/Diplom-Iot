@@ -12,25 +12,55 @@ import java.util.concurrent.ConcurrentHashMap;
 @Service
 public class RateLimitService {
     private final Map<String, Bucket> buckets = new ConcurrentHashMap<>();
-    private final int LIMIT = 50; // запросов в минуту
-    private final Duration DURATION = Duration.ofMinutes(1);
+    private final int LIMIT = 10; // запросов в минуту
+    private final Duration DURATION = Duration.ofSeconds(30);
 
     public boolean allowRequest(HttpServletRequest request) {
         String ip = getClientIp(request);
+        System.out.println("=== RATE LIMIT CHECK ===");
+        System.out.println("IP: " + ip);
+
         Bucket bucket = buckets.computeIfAbsent(ip, this::createBucket);
-        return bucket.tryConsume(1);
+        boolean consumed = bucket.tryConsume(1);
+
+        System.out.println("Available tokens: " + bucket.getAvailableTokens());
+        System.out.println("Request allowed: " + consumed);
+        System.out.println("=======================");
+
+        return consumed;
     }
 
     private Bucket createBucket(String ip) {
         Bandwidth limit = Bandwidth.classic(LIMIT, Refill.intervally(LIMIT, DURATION));
-        return Bucket.builder().addLimit(limit).build();
+        return Bucket.builder()
+                .addLimit(limit)
+                .build();
     }
 
     private String getClientIp(HttpServletRequest request) {
-        String xfHeader = request.getHeader("X-Forwarded-For");
-        if (xfHeader != null) {
-            return xfHeader.split(",")[0];
+        String ipAddress = request.getHeader("X-Forwarded-For");
+
+        if (ipAddress == null || ipAddress.isEmpty() || "unknown".equalsIgnoreCase(ipAddress)) {
+            ipAddress = request.getHeader("Proxy-Client-IP");
         }
-        return request.getRemoteAddr();
+        if (ipAddress == null || ipAddress.isEmpty() || "unknown".equalsIgnoreCase(ipAddress)) {
+            ipAddress = request.getHeader("WL-Proxy-Client-IP");
+        }
+        if (ipAddress == null || ipAddress.isEmpty() || "unknown".equalsIgnoreCase(ipAddress)) {
+            ipAddress = request.getHeader("HTTP_CLIENT_IP");
+        }
+        if (ipAddress == null || ipAddress.isEmpty() || "unknown".equalsIgnoreCase(ipAddress)) {
+            ipAddress = request.getHeader("HTTP_X_FORWARDED_FOR");
+        }
+        if (ipAddress == null || ipAddress.isEmpty() || "unknown".equalsIgnoreCase(ipAddress)) {
+            ipAddress = request.getRemoteAddr();
+        }
+
+        // Если всё равно localhost IPv6
+        if ("0:0:0:0:0:0:0:1".equals(ipAddress) || "127.0.0.1".equals(ipAddress)) {
+            ipAddress = "localhost-test";
+        }
+
+        return ipAddress;
     }
 }

@@ -25,7 +25,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
         if (!rateLimitService.allowRequest(request)) {
             response.setStatus(429); // Too Many Requests
-            response.getWriter().write("Rate limit exceeded: 100 requests per minute");
+            response.getWriter().write("Rate limit exceeded: 10 requests per minute");
             return;
         }
 
